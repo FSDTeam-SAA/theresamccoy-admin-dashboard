@@ -12,7 +12,7 @@ import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react"; // 👈 new import
+import { Eye, EyeOff } from "lucide-react"; 
 
 interface FormData {
   email: string;

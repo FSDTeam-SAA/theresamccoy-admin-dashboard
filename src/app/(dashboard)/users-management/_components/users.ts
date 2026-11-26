@@ -1,29 +1,77 @@
+import { apiRequest } from "@/lib/api";
+
+export type UserRole = "bookkeeper" | "business" | "admin";
+export type UserStatus = "active" | "suspended";
+
+/** User document as returned by GET /user (secret fields are stripped by the API). */
 export interface ManagedUser {
-  id: string;
-  name: string;
-  type: "Bookkeeper" | "Business Owner";
+  _id: string;
+  firstName?: string;
+  lastName?: string;
   email: string;
-  joined: string;
-  status: "Active" | "Pending" | "Suspended";
-  image?: string;
+  role: UserRole;
+  status: UserStatus;
+  phoneNumber?: string;
+  address?: string;
+  profilePicture?: string;
+  createdAt?: string;
 }
 
-const names = ["Nathan Brooks", "Jessica Wong", "Amelia Grant", "Chris Patel", "Olivia Carter", "James Wilson", "Sophia Lee", "Daniel Harris", "Emma Davis", "Liam Thomas", "Ava Martinez", "Noah Clark"];
-export const initialUsers: ManagedUser[] = names.map((name, index) => ({
-  id: `user-${index + 1}`,
-  name,
-  type: index % 3 === 0 ? "Bookkeeper" : "Business Owner",
-  email: `${name.toLowerCase().replaceAll(" ", ".")}@email.com`,
-  joined: "2025-07-28",
-  status: (["Active", "Pending", "Suspended", "Pending"] as const)[index % 4],
-}));
-
-export const statusStyles = {
-  Active: "border-[#A0CE97] bg-[#EFFFEB] text-[#328335]",
-  Pending: "border-[#D4BD7F] bg-[#FFF3C4] text-[#96742A]",
-  Suspended: "border-[#FF9F94] bg-[#FFE0DA] text-[#F04438]",
+export const roleLabels: Record<UserRole, string> = {
+  bookkeeper: "Bookkeeper",
+  business: "Business Owner",
+  admin: "Admin",
 };
 
+export const statusStyles: Record<UserStatus, string> = {
+  active: "border-[#A0CE97] bg-[#EFFFEB] text-[#328335]",
+  suspended: "border-[#FF9F94] bg-[#FFE0DA] text-[#F04438]",
+};
+
+export function displayName(user: ManagedUser) {
+  return (
+    [user.firstName, user.lastName].filter(Boolean).join(" ").trim() ||
+    user.email
+  );
+}
+
 export function initials(name: string) {
-  return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
+export function formatDate(value?: string) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+}
+
+export function listUsers(params: {
+  page: number;
+  limit: number;
+  role?: UserRole;
+  searchTerm?: string;
+}) {
+  return apiRequest<ManagedUser[]>("/user", { query: params });
+}
+
+export function deleteUser(id: string) {
+  return apiRequest<unknown>(`/user/${id}`, { method: "DELETE" });
+}
+
+export function setUserStatus(id: string, status: UserStatus) {
+  return apiRequest<ManagedUser>(`/user/${id}`, {
+    method: "PUT",
+    body: { status },
+  });
 }

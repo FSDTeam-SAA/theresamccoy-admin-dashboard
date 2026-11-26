@@ -4,20 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
-  Binoculars,
-  CalendarRange,
+  BriefcaseBusiness,
   ClipboardPenLine,
-  FolderRoot,
-  GraduationCap,
-  HousePlus,
   LayoutDashboard,
+  UserRoundCheck,
   LogOut,
-  MapPin,
-  MapPinned,
-  Newspaper,
-  Plane,
-  Settings,
-  StickyNote,
   UserRound,
   X,
 } from "lucide-react";
@@ -26,72 +17,14 @@ import { signOut } from "next-auth/react";
 
 const navigation = [
   { name: "Dashboard Overview", href: "/", icon: LayoutDashboard },
+  { name: "User Management", href: "/users-management", icon: UserRound },
+  { name: "Bookkeepers", href: "/bookkeepers", icon: UserRoundCheck },
   {
-    name: "User Management",
-    href: "/users-management",
-    icon: UserRound,
+    name: "Business Owners",
+    href: "/business-owners",
+    icon: BriefcaseBusiness,
   },
   { name: "Applications", href: "/applications", icon: ClipboardPenLine },
-  {
-    name: "Visa Applications",
-    href: "/visa-applications",
-    icon: Plane,
-  },
-  {
-    name: "Student Applications",
-    href: "/student-applications",
-    icon: GraduationCap,
-  },
-  {
-    name: "Tour Booking",
-    href: "/tour-booking",
-    icon: MapPin,
-  },
-  {
-    name: "Consultation",
-    href: "/consultation",
-    icon: CalendarRange,
-  },
-  {
-    name: "Countries",
-    href: "/countries",
-    icon: MapPinned,
-  },
-  {
-    name: "Visa Types",
-    href: "/visa-types",
-    icon: StickyNote,
-  },
-  {
-    name: "Universities ",
-    href: "/universities",
-    icon: HousePlus,
-  },
-  {
-    name: "Programs",
-    href: "/programs",
-    icon: ClipboardPenLine,
-  },
-  {
-    name: "Tour Packages",
-    href: "/tour-packages",
-    icon: Binoculars,
-  },
-  {
-    name: "Blog Management",
-    href: "/blog-management",
-    icon: FolderRoot,
-  },
-  {
-    name: "Newsletter",
-    href: "/newsletter",
-    icon: Newspaper,
-  },
-  {
-    name: "Settings",
-    href: "/settings",
-    icon: Settings,
-  },
 ];
 
 interface SidebarProps {
@@ -105,7 +38,7 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
   return (
     <>
       {/* Mobile Overlay */}
-      {open && ( 
+      {open && (
         <div
           className="fixed inset-0 bg-black/40 z-40 lg:hidden"
           onClick={() => setOpen(false)}
@@ -120,7 +53,11 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
       >
         {/* Mobile Close Button */}
         <div className="absolute right-4 top-4 lg:hidden">
-          <button className="cursor-pointer" aria-label="Close sidebar" onClick={() => setOpen(false)}>
+          <button
+            className="cursor-pointer"
+            aria-label="Close sidebar"
+            onClick={() => setOpen(false)}
+          >
             <X className="w-6 h-6" />
           </button>
         </div>
@@ -177,7 +114,7 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
         <div className="shrink-0 p-6">
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: "/login" })}
+            onClick={() => signOut({ callbackUrl: "/signin" })}
             className="group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#E6470B] cursor-pointer transition-all duration-300 hover:bg-red-50 hover:text-red-600"
           >
             <LogOut className="h-5 w-5 transition-colors duration-300" />

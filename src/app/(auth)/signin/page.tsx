@@ -1,12 +1,11 @@
-import React from "react";
+import React, { Suspense } from "react";
 import LoginForm from "./_components/SignInForm";
 
-function page() {
+export default function SignInPage() {
+  // LoginForm reads ?callbackUrl, which requires a Suspense boundary.
   return (
-    <div>
+    <Suspense>
       <LoginForm />
-    </div>
+    </Suspense>
   );
 }
-
-export default page;

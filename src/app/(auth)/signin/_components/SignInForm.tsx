@@ -10,9 +10,8 @@ import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Image from "next/image";
 import { signIn } from "next-auth/react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react"; 
+import { useRouter, useSearchParams } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 
 interface FormData {
   email: string;
@@ -24,6 +23,7 @@ const LoginForm = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false); // 👈 state for toggle
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [formData, setFormData] = useState<FormData>({
     email: "",
     password: "",
@@ -53,8 +53,17 @@ const LoginForm = () => {
         throw new Error(res?.error);
       }
 
-      toast.success("Login Successfully !");
-      router.push("/");
+      toast.success("Signed in successfully");
+      // Only follow same-app relative paths to avoid open redirects.
+      const callbackUrl = searchParams.get("callbackUrl");
+      const destination =
+        callbackUrl &&
+        callbackUrl.startsWith("/") &&
+        !callbackUrl.startsWith("//")
+          ? callbackUrl
+          : "/";
+      router.replace(destination);
+      router.refresh();
     } catch (err: any) {
       toast.error(err.message);
     } finally {
@@ -75,18 +84,8 @@ const LoginForm = () => {
         <div className="absolute inset-0 bg-black/30" />
         <div className="absolute top-8 left-8 z-10">
           <div className="flex items-center space-x-2">
-            <div className="h-[70px] w-[70px] flex items-center justify-center">
-              <Image
-                src="/images/source.gif"
-                width={200}
-                height={200}
-                className="object-cover"
-                alt="logo image"
-              />
-            </div>
             <span className="text-2xl font-bold text-white">
-              T<span className="text-red-400">O</span>MAT
-              <span className="text-red-400">O</span>
+              Bookkeepers Admin
             </span>
           </div>
         </div>
@@ -172,14 +171,14 @@ const LoginForm = () => {
                   </Label>
                 </div>
 
-                <Link href="/forgot-password">
-                <button
-                  type="button"
-                  className="text-sm text-red-500 hover:text-red-700 transition"
-                >
-                  Forgot Password?
-                </button>
-                </Link>
+                {process.env.NEXT_PUBLIC_WEBSITE_URL && (
+                  <a
+                    href={`${process.env.NEXT_PUBLIC_WEBSITE_URL}/forgot-password`}
+                    className="text-sm text-red-500 hover:text-red-700 transition"
+                  >
+                    Forgot Password?
+                  </a>
+                )}
               </div>
 
               {/* Submit */}
@@ -190,14 +189,6 @@ const LoginForm = () => {
               >
                 {isLoading ? "Sign In..." : "Sign in "}
               </Button>
-
-              {/* Sign up link */}
-              <p className="text-xs text-gray-500 mt-1 text-center">
-                Don’t have an account?{" "}
-                <Link href="/signup" className="text-red-600 hover:underline">
-                  Sign up
-                </Link>
-              </p>
             </form>
           </CardContent>
         </div>

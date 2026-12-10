@@ -18,20 +18,11 @@ type BackendLoginResponse = {
   };
 };
 
-const FALLBACK_TTL_MS = 60 * 60 * 1000;
-
-/** Reads the `exp` claim of the backend JWT (the backend verifies the signature). */
-function getTokenExpiry(accessToken: string): number {
-  try {
-    const payload = JSON.parse(
-      Buffer.from(accessToken.split(".")[1] ?? "", "base64url").toString(),
-    ) as { exp?: unknown };
-    if (typeof payload.exp === "number") return payload.exp * 1000;
-  } catch {
-    // fall through
-  }
-  return Date.now() + FALLBACK_TTL_MS;
-}
+import {
+  ensureFreshToken,
+  extractRefreshToken,
+  getTokenExpiry,
+} from "@/lib/backend-session";
 
 /** Backend base URL including /api/v1, e.g. https://api.example.com/api/v1 */
 export function getBackendUrl(): string {
@@ -45,7 +36,9 @@ export const authOptions: NextAuthOptions = {
   pages: { signIn: "/signin" },
   session: {
     strategy: "jwt",
-    maxAge: 7 * 24 * 60 * 60, // 7 days, matching the backend access token
+    // Matches the backend refresh token lifetime (REFRESH_TOKEN_EXPIRES, 7d);
+    // access tokens are renewed server-side in the jwt callback.
+    maxAge: 7 * 24 * 60 * 60,
   },
   cookies: {
     sessionToken: {
@@ -113,6 +106,8 @@ export const authOptions: NextAuthOptions = {
           role: user.role,
           profileImage: user.profilePicture ?? null,
           accessToken,
+          // Captured from the login Set-Cookie; stays in the encrypted JWT.
+          refreshToken: extractRefreshToken(res.headers),
         };
       },
     }),
@@ -125,6 +120,7 @@ export const authOptions: NextAuthOptions = {
           role: string;
           profileImage: string | null;
           accessToken: string;
+          refreshToken?: string;
         };
         return {
           ...token,
@@ -135,12 +131,21 @@ export const authOptions: NextAuthOptions = {
           profileImage: signedIn.profileImage,
           accessToken: signedIn.accessToken,
           accessTokenExpires: getTokenExpiry(signedIn.accessToken),
+          refreshToken: signedIn.refreshToken,
           error: undefined,
         };
       }
-      if (Date.now() < (token.accessTokenExpires as number)) return token;
-      // No refresh flow yet: an expired backend token ends the session.
-      return { ...token, accessToken: "", error: "SessionExpired" };
+      // Near expiry, renew server-side with the stored refresh token; a
+      // rejected refresh sets `error`, which middleware treats as signed out.
+      return ensureFreshToken(
+        token as typeof token & {
+          accessToken?: string;
+          accessTokenExpires?: number;
+          refreshToken?: string;
+          error?: string;
+        },
+        getBackendUrl(),
+      );
     },
 
     async session({ session, token }) {
@@ -153,6 +158,7 @@ export const authOptions: NextAuthOptions = {
           role: token.role as string,
           profileImage: (token.profileImage as string | null) ?? null,
         },
+        // Never copy token.refreshToken here: the session is readable by JS.
         accessToken: token.error ? "" : (token.accessToken as string),
         error: token.error as string | undefined,
       };

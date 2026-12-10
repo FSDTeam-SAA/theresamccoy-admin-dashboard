@@ -11,15 +11,23 @@ export type ApiEnvelope<T, M = ListMeta> = {
   data: T;
 };
 
+export type ErrorSource = { path: string | number; message: string };
+
+/** Backend error with its stable `code` (if any) and field-level `errorSources`. */
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly code?: string,
+    readonly errorSources: ErrorSource[] = [],
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
+
+/** AI endpoints (CV generate/refine, evaluate-ai) take up to ~45 s server-side. */
+export const AI_REQUEST_TIMEOUT_MS = 60_000;
 
 type Query = Record<string, string | number | undefined | null>;
 
@@ -34,42 +42,75 @@ function backendUrl(path: string, query?: Query): string {
   return url.toString();
 }
 
-/** Calls the backend as the signed-in admin and unwraps the response envelope. */
-export async function apiRequest<T, M = ListMeta>(
-  path: string,
-  options: { method?: string; body?: unknown; query?: Query } = {},
-): Promise<ApiEnvelope<T, M>> {
-  const session = await getSession();
-  const headers: Record<string, string> = {};
-  if (session?.accessToken)
-    headers.Authorization = `Bearer ${session.accessToken}`;
-  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+type RequestOptions = {
+  method?: string;
+  /** JSON-serialisable value, or FormData for multipart routes (sent as-is). */
+  body?: unknown;
+  query?: Query;
+  /** Defaults to 15 s; use AI_REQUEST_TIMEOUT_MS for AI endpoints. */
+  timeoutMs?: number;
+};
 
-  let response: Response;
+async function send(
+  path: string,
+  options: RequestOptions,
+  accessToken?: string,
+): Promise<Response> {
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const isForm = options.body instanceof FormData;
+  // The browser sets the multipart boundary itself for FormData.
+  if (options.body !== undefined && !isForm)
+    headers["Content-Type"] = "application/json";
   try {
-    response = await fetch(backendUrl(path, options.query), {
+    return await fetch(backendUrl(path, options.query), {
       method: options.method ?? "GET",
       headers,
       body:
-        options.body === undefined ? undefined : JSON.stringify(options.body),
+        options.body === undefined
+          ? undefined
+          : isForm
+            ? (options.body as FormData)
+            : JSON.stringify(options.body),
       cache: "no-store",
+      signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
     });
   } catch {
     throw new ApiError("Unable to reach the server. Please try again.", 0);
   }
+}
+
+/** Calls the backend as the signed-in admin and unwraps the response envelope. */
+export async function apiRequest<T, M = ListMeta>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiEnvelope<T, M>> {
+  let session = await getSession();
+  let response = await send(path, options, session?.accessToken);
+
+  if (response.status === 401) {
+    // Re-reading the session runs the jwt callback, which refreshes the access
+    // token server-side. Retry once; sign out only if the session is gone.
+    session = await getSession();
+    if (session?.accessToken && !session.error) {
+      response = await send(path, options, session.accessToken);
+    }
+    if (response.status === 401) {
+      await signOut({ callbackUrl: "/signin" });
+    }
+  }
 
   const json = (await response.json().catch(() => ({}))) as Partial<
     ApiEnvelope<T, M>
-  >;
-  if (response.status === 401) {
-    await signOut({ callbackUrl: "/signin" });
-  }
+  > & { code?: unknown; errorSources?: ErrorSource[] };
   if (!response.ok || json.success === false) {
     throw new ApiError(
       typeof json.message === "string" && json.message
         ? json.message
         : "Something went wrong. Please try again.",
       response.status,
+      typeof json.code === "string" ? json.code : undefined,
+      Array.isArray(json.errorSources) ? json.errorSources : [],
     );
   }
   return json as ApiEnvelope<T, M>;

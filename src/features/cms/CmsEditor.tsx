@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { ApiError, apiRequest, errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-export const SLUGS = ["home", "about", "training", "apply", "contact"] as const;
+export const SLUGS = ["home", "about", "training", "apply", "contact", "services"] as const;
 type Slug = (typeof SLUGS)[number];
 
 type Item = {

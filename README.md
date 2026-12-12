@@ -68,8 +68,10 @@ Generate the session secret with `openssl rand -hex 32`. Use `localhost` everywh
 | `npm run build` | Production build |
 | `npm start` | Serve the production build on port 3003 |
 | `npm run lint` | ESLint |
+| `npm test` | Jest (jsdom) |
+| `npm run typecheck` | `tsc --noEmit` |
 
-This app has no test runner or type-check script yet. Run `npx tsc --noEmit` and
+`npm test` runs Jest + Testing Library; `npm run typecheck` runs `tsc --noEmit`. Run both and
 `npm run lint` before opening a PR.
 
 ---
@@ -82,13 +84,24 @@ This app has no test runner or type-check script yet. Run `npx tsc --noEmit` and
 | User management | `/users-management` | **Live** | `GET /user`, `PUT /user/:id` (suspend/reactivate), `DELETE /user/:id` |
 | Bookkeeper vetting | `/bookkeepers` | **Live** | `GET /bookkeeper/admin/all`, `PATCH /bookkeeper/:id/review` (a reason is required to reject) |
 | Business-owner approval | `/business-owners` | **Live** | `GET /businesswoner`, `PATCH /businesswoner/:id/approve` and `/reject` |
-| Dashboard overview | `/` | Mock | `GET /dashboard/overview`, `GET /dashboard/chart` |
-| Assessment submissions | `/applications`, `/applications/[id]` | Mock | `GET /admin/application-submissions`, `PATCH …/review`, `POST …/evaluate-ai` |
-| Add / edit application | `/add-application`, `/edit-application/[id]` | Mock | will become the assessment form builder (`/admin/application-forms`) |
-| Not yet built | courses, certificates, requests/meetings/engagements, support inbox, payments, contacts, plans, CMS, analytics, settings | none | see the backend `FRONTEND_INTEGRATION_GUIDE.md` §6 |
-
-Mock screens use sample data from `src/app/(dashboard)/applications/data.ts` and
-`add-application/_components/assessment-data.ts`.
+| Dashboard overview | `/` | **Live** | `GET /dashboard/overview`, `GET /dashboard/chart?year=` (subscription + placement-fee revenue) |
+| Assessment submissions | `/applications`, `/applications/[id]` | **Live** | `GET /admin/application-submissions[/:id]`, `PATCH …/:id/review` (status, score, note), `POST …/:id/evaluate-ai` |
+| Assessment builder | `/assessments`, `/assessments/new`, `/assessments/[id]` | **Live** | `/admin/application-forms` (list, create, edit, publish, delete); all question types incl. sub-questions and tables |
+| Interview requests | `/requests` | **Live** | `GET /request`, `POST /meeting-schedule/:requestId` (schedule an accepted request) |
+| Interviews | `/meetings` | **Live** | `GET /meeting-schedule`, `PATCH …/:id/status` |
+| Contracts & projects | `/engagements`, `/engagements/new?meetingId=`, `/engagements/[id]` | **Live** | `POST /engagement` (after a completed interview), `GET /engagement`, `PATCH …/:id/complete` |
+| Courses (builder) | `/courses`, `/courses/[id]` | **Live** | `/course` CRUD (multipart cover photo), modules, lessons (video/PDF/thumbnail uploads, assignment), quiz questions |
+| Enrollments, assignment reviews | `/enrollments`, `/course-assignments` | **Live** | `GET /course/enrollments/all`, `GET /course/admin/assignments`, `PATCH …/review` |
+| Certificates | `/certificates` | **Live** | `GET /certificate` (completions), `POST /certificate` (issue, IDs generated), `DELETE` (revoke) |
+| Support inbox | `/support` | **Live** (polled) | `/support/admin/inbox`, `/support/admin/:userId` (GET/POST), `…/read` |
+| Payments, plans, contact inquiries | `/payments`, `/plans`, `/inquiries` | **Live** | `GET /payment`, `/subscribe` CRUD, `/contact` list/delete |
+| Website content (CMS) | `/cms` | **Live** | `GET/PUT /content/admin/:slug` (home, about, training, apply, contact) |
+| Disputes and refunds | `/disputes` | **Live** | `GET /disputes`, `POST /disputes/:id/messages`, `POST /disputes/:id/resolve` (optional Stripe fee refund) |
+| Analytics and CSV export | `/analytics` | **Live** | `GET /analytics/{funnel,revenue,training,assessments}` (+ `?format=csv`) |
+| Platform settings | `/settings` | **Live** | `GET/PUT /settings` (platform fee %, quiz pass mark) |
+| Blog and resources | `/blog`, `/blog/new`, `/blog/[id]` | **Live** | `/blog` admin CRUD (Markdown body, SEO fields, publish) |
+| Newsletter | `/newsletter` | **Live** | `GET /newsletter/subscribers`, `…/export` (CSV), `DELETE` |
+| User create / edit | `/users-management` | **Live** | `POST /user`, `PUT /user/:id` (multipart) |
 
 ---
 
@@ -117,8 +130,10 @@ Mock screens use sample data from `src/app/(dashboard)/applications/data.ts` and
 src/
 ├── app/
 │   ├── (auth)/signin           # sign-in page
-│   ├── (dashboard)/            # overview, users-management, bookkeepers,
-│   │                           # business-owners, applications, add/edit-application
+│   ├── (dashboard)/            # route files only; screens live in src/features/<area>/
+│   │                           # overview, users-management, bookkeepers, business-owners, applications,
+│   │                           # assessments, requests, meetings, engagements, courses, enrollments,
+│   │                           # course-assignments, certificates, support, payments, plans, inquiries, cms
 │   └── api/auth/[...nextauth]  # NextAuth route
 ├── components/                 # sidebar, header, pagination, delete modal, review table, ui/ (Radix)
 ├── hooks/                      # use-review-list, use-debounced-value

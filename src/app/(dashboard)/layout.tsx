@@ -12,11 +12,7 @@ function Layout({ children }: { children: React.ReactNode }) {
       <Header setSidebarOpen={setSidebarOpen} />
 
       <div className="flex">
-        <Sidebar
-          open={sidebarOpen}
-          setOpen={setSidebarOpen}
-        />
-
+        <Sidebar open={sidebarOpen} setOpen={setSidebarOpen} />
 
         <main className="w-full lg:ml-0 mt-[100px] p-4 md:p-6 overflow-x-auto bg-[#F7FAF9]">
           {children}

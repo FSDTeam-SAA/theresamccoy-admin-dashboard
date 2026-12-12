@@ -1,10 +1,29 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
   BriefcaseBusiness,
+  Award,
+  ChartNoAxesColumn,
+  MailCheck,
+  Newspaper,
+  Scale,
+  Settings,
+  BookOpen,
+  ClipboardCheck,
+  ListOrdered,
+  CalendarClock,
+  ClipboardList,
+  CreditCard,
+  FileSignature,
+  Globe,
+  LifeBuoy,
+  Mail,
+  Tags,
+  Handshake,
   ClipboardPenLine,
   LayoutDashboard,
   UserRoundCheck,
@@ -16,15 +35,114 @@ import Image from "next/image";
 import { signOut } from "next-auth/react";
 
 const navigation = [
-  { name: "Dashboard Overview", href: "/", icon: LayoutDashboard },
-  { name: "User Management", href: "/users-management", icon: UserRound },
-  { name: "Bookkeepers", href: "/bookkeepers", icon: UserRoundCheck },
+  {
+    name: "Dashboard Overview",
+    href: "/",
+    group: "Overview",
+    icon: LayoutDashboard,
+  },
+  {
+    name: "User Management",
+    href: "/users-management",
+    group: "People",
+    icon: UserRound,
+  },
+  {
+    name: "Bookkeepers",
+    href: "/bookkeepers",
+    group: "People",
+    icon: UserRoundCheck,
+  },
   {
     name: "Business Owners",
     href: "/business-owners",
+    group: "People",
     icon: BriefcaseBusiness,
   },
-  { name: "Applications", href: "/applications", icon: ClipboardPenLine },
+  {
+    name: "Submissions",
+    href: "/applications",
+    group: "Vetting",
+    icon: ClipboardPenLine,
+  },
+  {
+    name: "Assessments",
+    href: "/assessments",
+    group: "Vetting",
+    icon: ClipboardList,
+  },
+  {
+    name: "Interview Requests",
+    href: "/requests",
+    group: "Marketplace",
+    icon: Handshake,
+  },
+  {
+    name: "Interviews",
+    href: "/meetings",
+    group: "Marketplace",
+    icon: CalendarClock,
+  },
+  {
+    name: "Contracts & Projects",
+    href: "/engagements",
+    group: "Marketplace",
+    icon: FileSignature,
+  },
+  { name: "Courses", href: "/courses", group: "Training", icon: BookOpen },
+  {
+    name: "Enrollments",
+    href: "/enrollments",
+    group: "Training",
+    icon: ListOrdered,
+  },
+  {
+    name: "Assignment Reviews",
+    href: "/course-assignments",
+    group: "Training",
+    icon: ClipboardCheck,
+  },
+  {
+    name: "Certificates",
+    href: "/certificates",
+    group: "Training",
+    icon: Award,
+  },
+  {
+    name: "Support Inbox",
+    href: "/support",
+    group: "Support & Finance",
+    icon: LifeBuoy,
+  },
+  {
+    name: "Disputes",
+    href: "/disputes",
+    group: "Support & Finance",
+    icon: Scale,
+  },
+  {
+    name: "Payments",
+    href: "/payments",
+    group: "Support & Finance",
+    icon: CreditCard,
+  },
+  { name: "Plans", href: "/plans", group: "Support & Finance", icon: Tags },
+  {
+    name: "Contact Inquiries",
+    href: "/inquiries",
+    group: "Support & Finance",
+    icon: Mail,
+  },
+  { name: "Website Content", href: "/cms", group: "Site", icon: Globe },
+  { name: "Blog & Resources", href: "/blog", group: "Site", icon: Newspaper },
+  { name: "Newsletter", href: "/newsletter", group: "Site", icon: MailCheck },
+  {
+    name: "Analytics",
+    href: "/analytics",
+    group: "Insights",
+    icon: ChartNoAxesColumn,
+  },
+  { name: "Settings", href: "/settings", group: "Insights", icon: Settings },
 ];
 
 interface SidebarProps {
@@ -76,36 +194,48 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
 
         {/* Navigation */}
         <nav className="min-h-0 flex-1 space-y-2 flex flex-col items-center px-3 pb-2 overflow-x-hidden overflow-y-auto overscroll-contain mt-3 [scrollbar-width:thin] [scrollbar-color:#9BB7B2_transparent]">
-          {navigation.map((item) => {
+          {navigation.map((item, index) => {
             const isActive =
               pathname === item.href ||
               (item.href !== "/" && pathname.startsWith(item.href));
 
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={cn(
-                  "flex w-full shrink-0 cursor-pointer items-center gap-3 rounded-[8px] border-l-4 border-transparent pl-3 pr-4 py-[8px] text-sm font-medium transition-all duration-200",
-                  isActive
-                    ? "rounded-[4px] border-l-[#3C6E6C] bg-[#003B3B] text-white"
-                    : "text-[#245858] hover:bg-[#DCE6E6]",
-                )}
-              >
-                <item.icon
-                  className={cn(
-                    "h-5 w-5 shrink-0",
-                    isActive ? "text-white" : "text-[#245858]",
-                  )}
-                />
-
-                <span
-                  className={cn("text-base", isActive ? "font-semibold" : "")}
+            const heading =
+              item.group && item.group !== navigation[index - 1]?.group ? (
+                <p
+                  key={`group-${item.group}`}
+                  className="w-full px-3 pt-3 text-[11px] font-semibold tracking-wide text-[#7A9A98] uppercase"
                 >
-                  {item.name}
-                </span>
-              </Link>
+                  {item.group}
+                </p>
+              ) : null;
+
+            return (
+              <Fragment key={item.name}>
+                {heading}
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    "flex w-full shrink-0 cursor-pointer items-center gap-3 rounded-[8px] border-l-4 border-transparent pl-3 pr-4 py-[8px] text-sm font-medium transition-all duration-200",
+                    isActive
+                      ? "rounded-[4px] border-l-[#3C6E6C] bg-[#003B3B] text-white"
+                      : "text-[#245858] hover:bg-[#DCE6E6]",
+                  )}
+                >
+                  <item.icon
+                    className={cn(
+                      "h-5 w-5 shrink-0",
+                      isActive ? "text-white" : "text-[#245858]",
+                    )}
+                  />
+
+                  <span
+                    className={cn("text-base", isActive ? "font-semibold" : "")}
+                  >
+                    {item.name}
+                  </span>
+                </Link>
+              </Fragment>
             );
           })}
         </nav>

@@ -1,2 +1,5 @@
-import ApplicationList from "./_components/ApplicationList";
-export default function Page() { return <ApplicationList />; }
+import SubmissionList from "@/features/submissions/SubmissionList";
+
+export default function Page() {
+  return <SubmissionList />;
+}

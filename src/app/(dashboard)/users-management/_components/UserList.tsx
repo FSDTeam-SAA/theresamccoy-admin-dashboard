@@ -7,7 +7,15 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Ban, CircleCheck, Eye, Search, Trash2 } from "lucide-react";
+import {
+  Ban,
+  CircleCheck,
+  Eye,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -17,6 +25,7 @@ import Pagenation from "@/components/pagenation/Pagenation";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import UserFormDialog from "./UserFormDialog";
 import ViewUserDetails from "./ViewUserDetails";
 import {
   deleteUser,
@@ -48,6 +57,7 @@ export default function UserList() {
   const searchTerm = useDebouncedValue(search.trim(), 350);
   const [page, setPage] = useState(1);
   const [viewUser, setViewUser] = useState<ManagedUser | null>(null);
+  const [formUser, setFormUser] = useState<ManagedUser | "new" | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ManagedUser | null>(null);
 
   const query = useQuery({
@@ -106,7 +116,15 @@ export default function UserList() {
             </button>
           ))}
         </div>
-        <div className="relative w-full sm:ml-auto sm:w-72 lg:w-80">
+        <Button
+          type="button"
+          onClick={() => setFormUser("new")}
+          className="h-11 cursor-pointer bg-[#003B3B] text-white hover:bg-[#00504D] sm:ml-auto"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          Add user
+        </Button>
+        <div className="relative w-full sm:w-72 lg:w-80">
           <Search
             aria-hidden="true"
             className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#647478]"
@@ -203,6 +221,19 @@ export default function UserList() {
                       >
                         <Eye className="size-4" />
                       </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className={cn(
+                          iconButton,
+                          "border-[#C8DCD6] bg-[#EDF5F2] text-[#00504D] hover:bg-[#DDEAE6]",
+                        )}
+                        title="Edit user"
+                        aria-label={`Edit ${name}`}
+                        onClick={() => setFormUser(user)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
                       {user.role !== "admin" && (
                         <>
                           <Button
@@ -276,6 +307,14 @@ export default function UserList() {
           if (!open) setViewUser(null);
         }}
       />
+      {formUser && (
+        <UserFormDialog
+          key={formUser === "new" ? "new" : formUser._id}
+          user={formUser}
+          open
+          onClose={() => setFormUser(null)}
+        />
+      )}
       <DeleteModal
         open={!!pendingDelete}
         onOpenChange={(open) => {

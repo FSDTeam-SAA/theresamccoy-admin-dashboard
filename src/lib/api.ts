@@ -120,3 +120,38 @@ export function errorMessage(error: unknown, fallback?: string): string {
   if (error instanceof ApiError) return error.message;
   return fallback ?? "Something went wrong. Please try again.";
 }
+
+/**
+ * Downloads a file the API generates (CSV exports) with the admin's token, then
+ * hands it to the browser as a normal download.
+ */
+export async function downloadFile(
+  path: string,
+  filename: string,
+  query?: Query,
+): Promise<void> {
+  let session = await getSession();
+  let response = await send(path, { query }, session?.accessToken);
+  if (response.status === 401) {
+    session = await getSession();
+    if (session?.accessToken && !session.error)
+      response = await send(path, { query }, session.accessToken);
+  }
+  if (!response.ok) {
+    const json = (await response.json().catch(() => ({}))) as {
+      message?: string;
+    };
+    throw new ApiError(
+      json.message || "Download failed. Please try again.",
+      response.status,
+    );
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

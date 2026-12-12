@@ -10,13 +10,82 @@ export const pageConfig: Record<
     description:
       "Welcome back! Here's what's happening on the marketplace today.",
   },
-  "/add-application": {
-    title: "Add Application",
-    description: "Complete the bookkeeper application and skills assessment",
-  },
   "/applications": {
-    title: "Applications",
-    description: "Review applicant assessments and manage vetting decisions",
+    title: "Assessment Submissions",
+    description: "Review candidates' skills assessments and AI scores",
+  },
+  "/assessments": {
+    title: "Assessments",
+    description: "Build and publish the skills assessments used for vetting",
+  },
+  "/requests": {
+    title: "Interview Requests",
+    description: "Schedule interviews for requests bookkeepers have accepted",
+  },
+  "/meetings": {
+    title: "Interviews",
+    description: "Track interviews and turn completed ones into contracts",
+  },
+  "/engagements": {
+    title: "Contracts & Projects",
+    description: "Contracts awaiting signature, active projects and history",
+  },
+  "/courses": {
+    title: "Courses",
+    description: "Build courses, lessons, quizzes and assignments",
+  },
+  "/enrollments": {
+    title: "Enrollments",
+    description: "Who is enrolled in which course",
+  },
+  "/course-assignments": {
+    title: "Assignment Reviews",
+    description: "Grade submitted course assignments and give feedback",
+  },
+  "/certificates": {
+    title: "Certificates",
+    description: "Issue, review and revoke course completion certificates",
+  },
+  "/settings": {
+    title: "Platform Settings",
+    description: "Fees and thresholds the platform applies",
+  },
+  "/disputes": {
+    title: "Disputes",
+    description: "Resolve complaints about projects, with optional fee refunds",
+  },
+  "/analytics": {
+    title: "Analytics & Reports",
+    description:
+      "Funnel, revenue, training and assessment results, exportable as CSV",
+  },
+  "/blog": {
+    title: "Blog & Resources",
+    description: "Articles and downloadable resources for the website",
+  },
+  "/newsletter": {
+    title: "Newsletter",
+    description: "Confirmed subscribers and exports",
+  },
+  "/cms": {
+    title: "Website Content",
+    description: "Edit the text and images on the public website pages",
+  },
+  "/support": {
+    title: "Support Inbox",
+    description: "Answer questions from bookkeepers and business owners",
+  },
+  "/payments": {
+    title: "Payments",
+    description: "Subscription payments and their status",
+  },
+  "/plans": {
+    title: "Subscription Plans",
+    description: "Plans offered on the public website",
+  },
+  "/inquiries": {
+    title: "Contact Inquiries",
+    description: "Messages sent through the website contact form",
   },
   "/bookkeepers": {
     title: "Bookkeepers",
@@ -35,14 +104,50 @@ export const pageConfig: Record<
 export const getPageConfig = (pathname: string) => {
   if (pathname.startsWith("/applications/")) {
     return {
-      title: "Skill Assessment",
-      description: "Review the application assessment section by section",
+      title: "Review Submission",
+      description: "Read the answers, check the AI evaluation and decide",
     };
   }
-  if (pathname.startsWith("/edit-application/")) {
+  if (pathname.startsWith("/courses/")) {
     return {
-      title: "Edit Application",
-      description: "Update candidate information and assessment answers",
+      title: "Edit Course",
+      description: "Modules, lessons, uploads, quizzes and assignments",
+    };
+  }
+  if (pathname === "/blog/new") {
+    return {
+      title: "New Post",
+      description: "Write an article or add a resource",
+    };
+  }
+  if (pathname.startsWith("/blog/")) {
+    return {
+      title: "Edit Post",
+      description: "Update content, SEO and publication",
+    };
+  }
+  if (pathname === "/engagements/new") {
+    return {
+      title: "New Contract",
+      description: "Create the contract after a completed interview",
+    };
+  }
+  if (pathname.startsWith("/engagements/")) {
+    return {
+      title: "Project",
+      description: "Contract, payment and milestone overview",
+    };
+  }
+  if (pathname === "/assessments/new") {
+    return {
+      title: "New Assessment",
+      description: "Create a skills assessment",
+    };
+  }
+  if (pathname.startsWith("/assessments/")) {
+    return {
+      title: "Edit Assessment",
+      description: "Update questions, sections and unlock rules",
     };
   }
   return (

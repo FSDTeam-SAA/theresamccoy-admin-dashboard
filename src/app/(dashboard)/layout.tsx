@@ -3,12 +3,13 @@
 import React, { useState } from "react";
 import Header from "@/components/header/Header";
 import { Sidebar } from "@/components/sidebar/Sidebar";
+import { RealtimeProvider } from "@/provider/RealtimeProvider";
 
 function Layout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <>
+    <RealtimeProvider>
       <Header setSidebarOpen={setSidebarOpen} />
 
       <div className="flex">
@@ -18,7 +19,7 @@ function Layout({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-    </>
+    </RealtimeProvider>
   );
 }
 

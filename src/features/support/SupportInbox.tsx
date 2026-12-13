@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { apiRequest, errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useRealtime } from "@/provider/RealtimeProvider";
 
 type Thread = {
   _id: string;
@@ -30,16 +31,21 @@ const nameOf = (t: Thread) =>
   [t.user?.firstName, t.user?.lastName].filter(Boolean).join(" ") ||
   t.user?.email ||
   "Unknown user";
-/** Chat while the tab is visible; the backend has no websocket yet. */
+/** Poll only while the tab is visible; the socket pushes changes when connected. */
 const POLL = { refetchIntervalInBackground: false } as const;
+/** Slow safety-net poll while the socket is up; the original cadence otherwise. */
+const FALLBACK_MS = 60_000;
+export const pollInterval = (connected: boolean, offlineMs: number) =>
+  connected ? FALLBACK_MS : offlineMs;
 
 function Thread({ thread }: { thread: Thread }) {
   const queryClient = useQueryClient();
+  const { connected } = useRealtime();
   const messages = useQuery({
     queryKey: ["admin", "support", thread._id],
     queryFn: async () =>
       (await apiRequest<Message[]>(`/support/admin/${thread._id}`)).data,
-    refetchInterval: 5_000,
+    refetchInterval: pollInterval(connected, 5_000),
     ...POLL,
   });
   const ordered = [...(messages.data ?? [])].reverse();
@@ -175,11 +181,12 @@ function Thread({ thread }: { thread: Thread }) {
 
 /** Platform Support: every user conversation, newest first, with unread counts. */
 export default function SupportInbox() {
+  const { connected } = useRealtime();
   const inbox = useQuery({
     queryKey: ["admin", "support-inbox"],
     queryFn: async () =>
       (await apiRequest<Thread[]>("/support/admin/inbox")).data,
-    refetchInterval: 20_000,
+    refetchInterval: pollInterval(connected, 20_000),
     ...POLL,
   });
   const [selected, setSelected] = useState<string | null>(null);

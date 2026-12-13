@@ -1,0 +1,13 @@
+node_modules
+.next
+coverage
+.git
+.github
+.env
+.env.*
+example.env.local
+*.tsbuildinfo
+Dockerfile
+.dockerignore
+*.md
+docs

@@ -30,10 +30,12 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files: never commit real secrets (example.env.local is the template)
+# env files: never commit real secrets (templates are allowed)
 .env
-.env.local
-.env.*.local
+.env.*
+*.env.local
+!.env.example
+!example.env.local
 
 # vercel
 .vercel
@@ -41,3 +43,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# swc cache
+/.swc/

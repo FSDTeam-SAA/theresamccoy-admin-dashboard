@@ -104,7 +104,7 @@ const LoginForm = () => {
           </CardHeader>
 
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form method="post" onSubmit={handleSubmit} className="space-y-4">
               {/* Email */}
               <div>
                 <Label htmlFor="email" className="text-base font-medium">

@@ -58,12 +58,13 @@ export default function EngagementList() {
             "Business",
             "Bookkeeper",
             "Value",
+            "Platform fee",
             "Created",
             "Milestones",
             "Status",
             "Action",
           ]}
-          colSpan={8}
+          colSpan={9}
           loading={isLoading}
           empty={!isLoading && rows.length === 0}
         >
@@ -84,6 +85,7 @@ export default function EngagementList() {
                 <td className={td}>{personName(e.businessId)}</td>
                 <td className={td}>{personName(e.bookkeeperId)}</td>
                 <td className={muted}>{money(e.projectValueCents)}</td>
+                <td className={muted}>{money(e.platformFeeCents)}</td>
                 <td className={muted}>{formatDate(e.createdAt)}</td>
                 <td className={muted}>
                   {e.milestones?.length

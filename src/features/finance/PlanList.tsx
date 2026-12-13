@@ -26,11 +26,20 @@ function PlanDialog({
   const save = useSavePlan(editing?._id);
   const [name, setName] = useState(editing?.planName ?? "");
   const [price, setPrice] = useState(editing ? String(editing.price) : "");
+  const [days, setDays] = useState(String(editing?.durationDays ?? 0));
   const [features, setFeatures] = useState(
     (editing?.features ?? []).join("\n"),
   );
   const [error, setError] = useState<string | null>(null);
-  const valid = name.trim() && price !== "" && Number(price) >= 0;
+  const daysNum = Number(days);
+  const valid =
+    name.trim() &&
+    price !== "" &&
+    Number(price) >= 0 &&
+    days !== "" &&
+    Number.isInteger(daysNum) &&
+    daysNum >= 0 &&
+    daysNum <= 3650;
 
   const submit = async () => {
     setError(null);
@@ -38,6 +47,7 @@ function PlanDialog({
       await save.mutateAsync({
         planName: name.trim(),
         price: Number(price),
+        durationDays: daysNum,
         features: features
           .split("\n")
           .map((f) => f.trim())
@@ -74,6 +84,18 @@ function PlanDialog({
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               className="mt-1 h-10"
+            />
+          </label>
+          <label className="block text-xs">
+            Duration in days, 0 = one-off
+            <Input
+              type="number"
+              min={0}
+              max={3650}
+              step={1}
+              value={days}
+              onChange={(e) => setDays(e.target.value)}
+              className="mt-1 h-10 w-32"
             />
           </label>
           <label className="block text-xs">
@@ -144,6 +166,11 @@ export default function PlanList() {
                     {p.planName}
                   </h2>
                   <p className="text-xl text-[#003B3B]">${p.price}</p>
+                  <p className="text-xs text-[#718589]">
+                    {p.durationDays
+                      ? `${p.durationDays} days`
+                      : "One-off, never lapses"}
+                  </p>
                 </div>
                 <div className="flex gap-2">
                   <button

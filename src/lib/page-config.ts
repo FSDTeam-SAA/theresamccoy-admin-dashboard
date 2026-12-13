@@ -34,6 +34,14 @@ export const pageConfig: Record<
     title: "Courses",
     description: "Build courses, lessons, quizzes and assignments",
   },
+  "/tracks": {
+    title: "Specialization Tracks",
+    description: "Bundle courses and an optional capstone into a credential",
+  },
+  "/mentoring": {
+    title: "Mentoring",
+    description: "Publish mentoring slots and manage booked sessions",
+  },
   "/enrollments": {
     title: "Enrollments",
     description: "Who is enrolled in which course",
@@ -78,6 +86,14 @@ export const pageConfig: Record<
   "/payments": {
     title: "Payments",
     description: "Subscription payments and their status",
+  },
+  "/payments/active": {
+    title: "Active Subscribers",
+    description: "Everyone whose subscription is currently active",
+  },
+  "/payments/fees": {
+    title: "Fee Ledger",
+    description: "Platform fees collected, refunded and outstanding",
   },
   "/plans": {
     title: "Subscription Plans",

@@ -25,6 +25,44 @@ export type Plan = {
   planName: string;
   price: number;
   features?: string[];
+  /** Days a purchase stays active; 0 = one-off, never lapses. */
+  durationDays?: number;
+};
+export type ActiveSubscriber = {
+  _id: string;
+  amount: number;
+  createdAt: string;
+  expiresAt?: string | null;
+  user?: {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    role?: string;
+  } | null;
+  subscribe?: {
+    planName?: string;
+    price?: number;
+    durationDays?: number;
+  } | null;
+};
+export type FeeRow = {
+  engagementId: string;
+  project: string;
+  business: string;
+  bookkeeper: string;
+  status: string;
+  paymentStatus: "unpaid" | "paid" | "refunded" | string;
+  projectValue: number;
+  platformFee: number;
+  feePercent: number | null;
+  signedAt: string | null;
+  paidAt: string | null;
+  refundedFee: number;
+};
+export type FeeFilters = {
+  from?: string;
+  to?: string;
+  paymentStatus?: string;
 };
 export type Inquiry = {
   _id: string;
@@ -69,6 +107,7 @@ export function useSavePlan(id?: string) {
       planName: string;
       price: number;
       features: string[];
+      durationDays: number;
     }) =>
       apiRequest(id ? `/subscribe/${id}` : "/subscribe", {
         method: id ? "PATCH" : "POST",
@@ -113,5 +152,26 @@ export function useDeleteInquiry() {
       apiRequest(`/contact/${id}`, { method: "DELETE" }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["admin", "inquiries"] }),
+  });
+}
+
+export function useActiveSubscribers() {
+  return useQuery({
+    queryKey: ["admin", "payments", "active"],
+    queryFn: async () =>
+      (await apiRequest<ActiveSubscriber[]>("/payment/active")).data,
+  });
+}
+
+export function useFees(filters: FeeFilters) {
+  return useQuery({
+    queryKey: ["admin", "analytics", "fees", filters],
+    placeholderData: keepPreviousData,
+    queryFn: async () =>
+      (
+        await apiRequest<FeeRow[]>("/analytics/fees", {
+          query: { ...filters },
+        })
+      ).data,
   });
 }

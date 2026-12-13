@@ -76,8 +76,8 @@ const LoginForm = () => {
       {/* Left side - Image */}
       <div className="w-full lg:w-1/2 h-64 lg:h-auto relative">
         <Image
-          src="/images/signupImage.jpg"
-          alt="Sign Up Illustration"
+          src="/images/signin-workspace.webp"
+          alt=""
           fill
           className="object-cover"
         />

@@ -31,8 +31,6 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files: never commit real secrets (templates are allowed)
-.env
-.env.*
 *.env.local
 !.env.example
 !example.env.local
@@ -46,3 +44,4 @@ next-env.d.ts
 
 # swc cache
 /.swc/
+config.bat

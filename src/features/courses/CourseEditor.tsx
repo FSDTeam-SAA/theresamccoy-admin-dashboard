@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { MarkdownPreview } from "@/components/markdown-preview";
 import { errorMessage } from "@/lib/api";
 import {
   useCourse,
@@ -23,6 +24,12 @@ import {
 
 const box = "space-y-3 rounded-lg border border-[#E3EAE7] bg-white p-4";
 const linkBtn = "cursor-pointer text-xs text-[#245858] underline";
+const MAX_RESOURCES = 20;
+const BODY_MAX = 50_000;
+type ResourceRow = { name: string; url: string };
+const rowBlank = (r: ResourceRow) => !r.name.trim() && !r.url.trim();
+const rowValid = (r: ResourceRow) =>
+  !!r.name.trim() && /^https:\/\/\S+$/i.test(r.url.trim());
 
 function LessonDialog({
   courseId,
@@ -44,9 +51,17 @@ function LessonDialog({
   const [aDue, setADue] = useState(
     lesson?.assignmentDueDate?.slice(0, 10) ?? "",
   );
+  const [body, setBody] = useState(lesson?.body ?? "");
+  const [videoUrl, setVideoUrl] = useState(lesson?.videoUrl ?? "");
+  const [resources, setResources] = useState<ResourceRow[]>(
+    (lesson?.resources ?? []).map((r) => ({ name: r.name, url: r.url })),
+  );
   const [files, setFiles] = useState<LessonFiles>({});
   const [error, setError] = useState<string | null>(null);
   const pending = actions.add.isPending || actions.update.isPending;
+  const filledResources = resources.filter((r) => !rowBlank(r));
+  const resourcesOk =
+    filledResources.every(rowValid) && filledResources.length <= MAX_RESOURCES;
 
   const submit = async () => {
     setError(null);
@@ -57,6 +72,14 @@ function LessonDialog({
       assignmentTitle: aTitle.trim() || undefined,
       assignmentInstructions: aText.trim() || undefined,
       assignmentDueDate: aDue || undefined,
+      body,
+      videoUrl: videoUrl.trim(),
+      resources: JSON.stringify(
+        filledResources.map((r) => ({
+          name: r.name.trim(),
+          url: r.url.trim(),
+        })),
+      ),
     };
     try {
       if (lesson)
@@ -120,6 +143,93 @@ function LessonDialog({
               className="mt-1 h-10 w-32"
             />
           </label>
+          <label className="block text-xs">
+            Lesson text (Markdown)
+            <textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              rows={8}
+              maxLength={BODY_MAX}
+              className="mt-1 w-full rounded-md border border-[#CDDCDA] p-2 font-mono text-sm"
+            />
+          </label>
+          <MarkdownPreview source={body} />
+          <label className="block text-xs">
+            Video link (YouTube or Vimeo)
+            <Input
+              type="url"
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              placeholder="https://www.youtube.com/watch?v=…"
+              aria-describedby="video-url-help"
+              className="mt-1 h-10"
+            />
+            <span id="video-url-help" className="mt-1 block text-[#718589]">
+              Paste a YouTube or Vimeo https link; clear the field to remove it.
+              An uploaded video file below takes priority.
+            </span>
+          </label>
+          <fieldset className="space-y-2 rounded-md bg-[#F4F8F7] p-3">
+            <legend className="px-1 text-xs text-[#718589]">
+              Download links (https, up to {MAX_RESOURCES})
+            </legend>
+            {resources.map((r, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <Input
+                  aria-label={`Resource ${i + 1} name`}
+                  placeholder="Name"
+                  value={r.name}
+                  onChange={(e) =>
+                    setResources(
+                      resources.map((x, j) =>
+                        j === i ? { ...x, name: e.target.value } : x,
+                      ),
+                    )
+                  }
+                  className="h-9"
+                />
+                <Input
+                  aria-label={`Resource ${i + 1} URL`}
+                  placeholder="https://…"
+                  value={r.url}
+                  onChange={(e) =>
+                    setResources(
+                      resources.map((x, j) =>
+                        j === i ? { ...x, url: e.target.value } : x,
+                      ),
+                    )
+                  }
+                  className="h-9"
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove resource ${i + 1}`}
+                  className="cursor-pointer text-red-600"
+                  onClick={() =>
+                    setResources(resources.filter((_, j) => j !== i))
+                  }
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </div>
+            ))}
+            {!resourcesOk && (
+              <p role="alert" className="text-xs text-red-600">
+                Each download needs a name and an https link.
+              </p>
+            )}
+            {resources.length < MAX_RESOURCES && (
+              <button
+                type="button"
+                className={linkBtn}
+                onClick={() =>
+                  setResources([...resources, { name: "", url: "" }])
+                }
+              >
+                + Add download link
+              </button>
+            )}
+          </fieldset>
           {pick("video", "Video (MP4, MOV)", "video/mp4,video/quicktime")}
           {pick("resource", "Resource (PDF)", "application/pdf")}
           {pick(
@@ -164,7 +274,7 @@ function LessonDialog({
             </p>
           )}
           <Button
-            disabled={!name.trim() || pending}
+            disabled={!name.trim() || !resourcesOk || pending}
             onClick={() => void submit()}
             className="w-full cursor-pointer bg-[#003B3B] text-white hover:bg-[#00504D]"
           >
@@ -385,7 +495,8 @@ export default function CourseEditor({ id }: { id: string }) {
                   <span>
                     {li + 1}. {l.name}{" "}
                     <span className="text-xs text-[#718589]">
-                      · {l.durationMinutes ?? 0} min{l.video ? " · video" : ""}
+                      · {l.durationMinutes ?? 0} min
+                      {l.video || l.videoUrl ? " · video" : ""}
                       {l.resource ? " · resource" : ""}
                       {l.assignmentTitle ? " · assignment" : ""}
                     </span>

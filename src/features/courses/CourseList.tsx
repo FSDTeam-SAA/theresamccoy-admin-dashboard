@@ -35,6 +35,9 @@ function CourseDialog({
   const [level, setLevel] = useState(editing?.level ?? "beginner");
   const [status, setStatus] = useState(editing?.status ?? "draft");
   const [instructor, setInstructor] = useState(editing?.instructor ?? "");
+  const [validity, setValidity] = useState(
+    String(editing?.validityMonths ?? 0),
+  );
   const [photo, setPhoto] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,6 +52,10 @@ function CourseDialog({
           level,
           status,
           instructor: instructor.trim() || undefined,
+          validityMonths: Math.min(
+            120,
+            Math.max(0, Math.trunc(Number(validity)) || 0),
+          ),
         },
         photo,
       });
@@ -127,6 +134,23 @@ function CourseDialog({
               </select>
             </label>
           </div>
+          <label className="block text-xs">
+            Certificate valid for (months)
+            <Input
+              type="number"
+              min={0}
+              max={120}
+              step={1}
+              value={validity}
+              onChange={(e) => setValidity(e.target.value)}
+              aria-describedby="validity-help"
+              className="mt-1 h-10 w-32"
+            />
+            <span id="validity-help" className="mt-1 block text-[#718589]">
+              0 = never expires (maximum 120). Learners can renew from 60 days
+              before expiry.
+            </span>
+          </label>
           <label className="block text-xs">
             Cover photo (PNG, JPG)
             <input

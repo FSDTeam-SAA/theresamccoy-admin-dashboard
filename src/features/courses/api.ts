@@ -9,6 +9,7 @@ export type Quiz = {
   options: string[];
   answer?: string;
 };
+export type LessonResource = { name: string; url: string };
 export type Lesson = {
   _id: string;
   name: string;
@@ -17,6 +18,12 @@ export type Lesson = {
   video?: string;
   resource?: string;
   thumbnail?: string;
+  /** Markdown lesson text. */
+  body?: string;
+  /** Pasted YouTube or Vimeo link. */
+  videoUrl?: string;
+  videoEmbedUrl?: string;
+  resources?: LessonResource[];
   quizzes: Quiz[];
   assignmentTitle?: string;
   assignmentInstructions?: string;
@@ -32,6 +39,8 @@ export type Course = {
   status: "draft" | "published";
   instructor?: string;
   photo?: string;
+  /** Months a certificate stays valid; 0 = never expires. */
+  validityMonths?: number;
   modules: Module[];
 };
 
@@ -75,10 +84,13 @@ export function useCourse(id: string) {
 function toForm(
   fields: Record<string, string | number | undefined>,
   files: Record<string, File | null | undefined> = {},
+  /** Keys sent even when empty, so the server can clear them. */
+  keepEmpty: readonly string[] = [],
 ) {
   const form = new FormData();
   for (const [k, v] of Object.entries(fields))
-    if (v !== undefined && v !== "") form.append(k, String(v));
+    if (v !== undefined && (v !== "" || keepEmpty.includes(k)))
+      form.append(k, String(v));
   for (const [k, f] of Object.entries(files)) if (f) form.append(k, f);
   return form;
 }
@@ -90,6 +102,7 @@ export type CourseFields = {
   level: string;
   status: string;
   instructor?: string;
+  validityMonths: number;
 };
 
 export function useSaveCourse(id?: string) {
@@ -156,7 +169,14 @@ export type LessonFields = {
   assignmentTitle?: string;
   assignmentInstructions?: string;
   assignmentDueDate?: string;
+  body: string;
+  /** Empty string removes the link. */
+  videoUrl: string;
+  /** JSON string: [{ name, url }]. */
+  resources: string;
 };
+const LESSON_KEEP_EMPTY = ["body", "videoUrl", "resources"] as const;
+
 export type LessonFiles = {
   video?: File | null;
   resource?: File | null;
@@ -179,7 +199,7 @@ export function useLessonActions(courseId: string) {
       }) =>
         apiRequest(`/course/${courseId}/module/${moduleId}/lesson`, {
           method: "POST",
-          body: toForm({ ...fields }, { ...files }),
+          body: toForm({ ...fields }, { ...files }, LESSON_KEEP_EMPTY),
           timeoutMs: 120_000,
         }),
       ...done,
@@ -196,7 +216,7 @@ export function useLessonActions(courseId: string) {
       }) =>
         apiRequest(`/course/${courseId}/lesson/${lessonId}`, {
           method: "PATCH",
-          body: toForm({ ...fields }, { ...files }),
+          body: toForm({ ...fields }, { ...files }, LESSON_KEEP_EMPTY),
           timeoutMs: 120_000,
         }),
       ...done,

@@ -157,3 +157,120 @@ test("assignment review validates the score and saves feedback", async () => {
     ),
   );
 });
+
+test("course form sends validityMonths, including 0 for never expires", async () => {
+  apiRequest.mockImplementation((async (_p: string, o?: { method?: string }) =>
+    o?.method === "POST" ? { data: course } : { data: [course] }) as never);
+  wrap(<CourseList />);
+  fireEvent.click(await screen.findByRole("button", { name: /New course/ }));
+  fireEvent.change(await screen.findByLabelText("Course name"), {
+    target: { value: "Tax" },
+  });
+  const validity = screen.getByLabelText(/Certificate valid for \(months\)/);
+  expect(validity).toHaveValue(0);
+  fireEvent.click(screen.getByRole("button", { name: "Save course" }));
+  await waitFor(() =>
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/course",
+      expect.objectContaining({ method: "POST" }),
+    ),
+  );
+  const form = apiRequest.mock.calls.find(
+    (c) => c[0] === "/course" && c[1]?.method === "POST",
+  )?.[1]?.body as FormData;
+  expect(form.get("validityMonths")).toBe("0");
+});
+
+test("editing a lesson keeps body, video link and resources and saves them as multipart", async () => {
+  const rich = {
+    ...course,
+    modules: [
+      {
+        ...course.modules[0],
+        lessons: [
+          {
+            ...course.modules[0].lessons[0],
+            body: "## Hello\n\nText",
+            videoUrl: "https://youtu.be/abc",
+            resources: [{ name: "Template", url: "https://x.com/t.xlsx" }],
+          },
+        ],
+      },
+    ],
+  };
+  apiRequest.mockImplementation((async (_p: string, o?: { method?: string }) =>
+    o?.method ? { data: {} } : { data: rich }) as never);
+  wrap(<CourseEditor id="c1" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  expect(await screen.findByLabelText(/Lesson text/)).toHaveValue(
+    "## Hello\n\nText",
+  );
+  expect(screen.getByLabelText(/Video link/)).toHaveValue(
+    "https://youtu.be/abc",
+  );
+  expect(screen.getByLabelText("Resource 1 name")).toHaveValue("Template");
+  expect(screen.getByLabelText("Resource 1 URL")).toHaveValue(
+    "https://x.com/t.xlsx",
+  );
+
+  fireEvent.change(screen.getByLabelText("Resource 1 URL"), {
+    target: { value: "http://insecure.com" },
+  });
+  expect(screen.getByRole("button", { name: "Save lesson" })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Resource 1 URL"), {
+    target: { value: "https://x.com/t.xlsx" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "+ Add download link" }));
+  fireEvent.change(screen.getByLabelText("Resource 2 name"), {
+    target: { value: "Checklist" },
+  });
+  fireEvent.change(screen.getByLabelText("Resource 2 URL"), {
+    target: { value: "https://x.com/c.pdf" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save lesson" }));
+  await waitFor(() =>
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/course/c1/lesson/l1",
+      expect.objectContaining({ method: "PATCH" }),
+    ),
+  );
+  const form = apiRequest.mock.calls.find(
+    (c) => c[0] === "/course/c1/lesson/l1",
+  )?.[1]?.body as FormData;
+  expect(form.get("body")).toBe("## Hello\n\nText");
+  expect(form.get("videoUrl")).toBe("https://youtu.be/abc");
+  expect(JSON.parse(String(form.get("resources")))).toEqual([
+    { name: "Template", url: "https://x.com/t.xlsx" },
+    { name: "Checklist", url: "https://x.com/c.pdf" },
+  ]);
+});
+
+test("clearing the video link sends an empty videoUrl and server errors are shown", async () => {
+  apiRequest.mockImplementation((async (
+    _p: string,
+    o?: { method?: string },
+  ) => {
+    if (o?.method)
+      throw new api.ApiError(
+        "Video links must be YouTube or Vimeo (https)",
+        400,
+      );
+    return { data: course };
+  }) as never);
+  wrap(<CourseEditor id="c1" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Add lesson" }));
+  fireEvent.change(await screen.findByLabelText("Lesson name"), {
+    target: { value: "Video" },
+  });
+  fireEvent.change(screen.getByLabelText(/Video link/), {
+    target: { value: "https://example.com/v" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save lesson" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Video links must be YouTube or Vimeo (https)",
+  );
+  const form = apiRequest.mock.calls.find((c) => c[1]?.method === "POST")?.[1]
+    ?.body as FormData;
+  expect(form.get("videoUrl")).toBe("https://example.com/v");
+  expect(form.get("resources")).toBe("[]");
+});

@@ -86,7 +86,7 @@ export default function FormList() {
                   </p>
                   <p className="text-xs text-[#718589]">
                     v{f.version} · {questions} questions ·{" "}
-                    {f.durationMinutes ?? 45} min
+                    {f.durationMinutes ?? 45} min{f.timed ? " (timed)" : ""}
                     {f.prerequisiteFormId
                       ? ` · requires “${titleOf(f.prerequisiteFormId) ?? "another assessment"}” approved`
                       : ""}

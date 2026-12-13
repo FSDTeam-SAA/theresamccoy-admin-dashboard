@@ -9,14 +9,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api";
 import { useForm, useForms, useSaveForm } from "./api";
+import { AnswerKeyField, ChoiceScoring, RubricEditor } from "./ScoringFields";
 import {
   COLUMN_TYPES,
   QUESTION_TYPES,
+  QUESTION_TYPE_LABELS,
   SIMPLE_TYPES,
   emptyForm,
   emptyQuestion,
   emptySection,
   fromServer,
+  isKeyed,
+  isRubric,
+  keepKey,
   validate,
   type Column,
   type FormDraft,
@@ -100,6 +105,7 @@ function QuestionEditor({
   const set = <K extends keyof Question>(k: K, v: Question[K]) =>
     onChange({ ...q, [k]: v });
   const needsOptions = ["select", "radio", "checkbox"].includes(q.type);
+  const rubric = isRubric(q.type);
   const setSub = (i: number, p: Partial<SubQuestion>) =>
     set(
       "subQuestions",
@@ -149,20 +155,33 @@ function QuestionEditor({
           >
             {QUESTION_TYPES.map((t) => (
               <option key={t} value={t}>
-                {t.replace("_", " ")}
+                {QUESTION_TYPE_LABELS[t] ?? t.replace("_", " ")}
               </option>
             ))}
           </select>
         </label>
       </div>
-      <label className="block text-xs">
-        Help text (optional)
-        <Input
-          value={q.description}
-          onChange={(e) => set("description", e.target.value)}
-          className={field}
-        />
-      </label>
+      {rubric ? (
+        <label className="block text-xs">
+          {q.type === "case_study" ? "Scenario" : "Task"} (shown to the
+          candidate)
+          <textarea
+            value={q.description}
+            onChange={(e) => set("description", e.target.value)}
+            rows={5}
+            className="mt-1 w-full rounded-md border border-[#CDDCDA] p-2 text-sm"
+          />
+        </label>
+      ) : (
+        <label className="block text-xs">
+          Help text (optional)
+          <Input
+            value={q.description}
+            onChange={(e) => set("description", e.target.value)}
+            className={field}
+          />
+        </label>
+      )}
       <div className="flex items-center justify-between">
         <label className="flex items-center gap-2 text-xs">
           <input
@@ -185,8 +204,27 @@ function QuestionEditor({
         <OptionsEditor
           label="Answer options"
           options={q.options}
-          onChange={(o) => set("options", o)}
+          onChange={(o) =>
+            onChange({
+              ...q,
+              options: o,
+              correctOption: keepKey(o, q.correctOption),
+            })
+          }
         />
+      )}
+
+      {isKeyed(q.type) && (
+        <ChoiceScoring
+          options={q.options}
+          correctOption={q.correctOption}
+          points={q.points}
+          onChange={(p) => onChange({ ...q, ...p })}
+        />
+      )}
+
+      {rubric && (
+        <RubricEditor rubric={q.rubric} onChange={(r) => set("rubric", r)} />
       )}
 
       {q.type === "sub_question" && (
@@ -225,7 +263,20 @@ function QuestionEditor({
                 <OptionsEditor
                   label="Options"
                   options={s.options}
-                  onChange={(o) => setSub(i, { options: o })}
+                  onChange={(o) =>
+                    setSub(i, {
+                      options: o,
+                      correctOption: keepKey(o, s.correctOption),
+                    })
+                  }
+                />
+              )}
+              {isKeyed(s.type) && (
+                <AnswerKeyField
+                  label={`Sub-question ${i + 1} answer key`}
+                  options={s.options}
+                  value={s.correctOption}
+                  onChange={(v) => setSub(i, { correctOption: v })}
                 />
               )}
               <button
@@ -254,6 +305,7 @@ function QuestionEditor({
                   type: "text",
                   required: false,
                   options: [],
+                  correctOption: null,
                 },
               ])
             }
@@ -510,22 +562,64 @@ function Editor({
           />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-xs">
-            Suggested duration (minutes)
-            <Input
-              type="number"
-              min={1}
-              max={480}
-              value={form.durationMinutes}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  durationMinutes: Number(e.target.value) || 45,
-                })
-              }
-              className={field}
-            />
-          </label>
+          <div className="space-y-2">
+            <label className="block text-xs">
+              Duration (minutes)
+              <Input
+                type="number"
+                min={1}
+                max={480}
+                value={form.durationMinutes}
+                aria-describedby="duration-help"
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    durationMinutes: Number(e.target.value) || 45,
+                  })
+                }
+                className={field}
+              />
+            </label>
+            <label className="flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={form.timed}
+                aria-describedby="duration-help"
+                onChange={(e) => setForm({ ...form, timed: e.target.checked })}
+              />
+              Enforce time limit
+            </label>
+            <p id="duration-help" className="text-xs text-[#718589]">
+              {form.timed
+                ? "Enforced by the server from the moment the candidate starts. When time runs out the attempt is submitted automatically and unanswered questions score zero."
+                : "Shown to candidates as a guide only. Turn on “Enforce time limit” to stop the attempt when time runs out."}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <label className="block text-xs">
+              Industry standard score
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={
+                  Number.isNaN(form.benchmarkScore) ? "" : form.benchmarkScore
+                }
+                aria-describedby="benchmark-help"
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    benchmarkScore:
+                      e.target.value === "" ? NaN : Number(e.target.value),
+                  })
+                }
+                className={field}
+              />
+            </label>
+            <p id="benchmark-help" className="text-xs text-[#718589]">
+              0–100. Results are shown as meeting or below this standard.
+            </p>
+          </div>
           <label className="text-xs">
             Unlocked after approval of
             <select

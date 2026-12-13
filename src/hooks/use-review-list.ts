@@ -7,7 +7,12 @@ import { useDebouncedValue } from "./use-debounced-value";
 export const REVIEW_PAGE_SIZE = 10;
 
 /** Paged, filterable list for an admin review queue (defaults to pending). */
-export function useReviewList<T>(path: string, key: string) {
+export function useReviewList<T>(
+  path: string,
+  key: string,
+  /** Extra filters sent with every request (e.g. `{ needsReview: "true" }`). */
+  extraQuery: Record<string, string | number | undefined> = {},
+) {
   const [status, setStatusState] = useState<ReviewStatus | undefined>(
     "pending",
   );
@@ -16,7 +21,7 @@ export function useReviewList<T>(path: string, key: string) {
   const searchTerm = useDebouncedValue(search.trim(), 350);
 
   const query = useQuery({
-    queryKey: [key, status, searchTerm, page],
+    queryKey: [key, status, searchTerm, page, extraQuery],
     queryFn: () =>
       apiRequest<T[]>(path, {
         query: {
@@ -24,6 +29,7 @@ export function useReviewList<T>(path: string, key: string) {
           searchTerm: searchTerm || undefined,
           page,
           limit: REVIEW_PAGE_SIZE,
+          ...extraQuery,
         },
       }),
     placeholderData: keepPreviousData,

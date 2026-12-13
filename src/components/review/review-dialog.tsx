@@ -32,6 +32,7 @@ export function ReviewDialog({
   sections,
   note,
   requireRejectionReason = false,
+  approveLabel,
   onApprove,
   onReject,
 }: {
@@ -43,6 +44,11 @@ export function ReviewDialog({
   sections: DetailSection[];
   note?: ReactNode;
   requireRejectionReason?: boolean;
+  /**
+   * Shows the approve action even when already approved, with this label
+   * (e.g. "Confirm changes" for an approved profile that changed).
+   */
+  approveLabel?: string;
   onApprove: () => Promise<void>;
   onReject: (reason?: string) => Promise<void>;
 }) {
@@ -168,13 +174,13 @@ export function ReviewDialog({
                 Reject
               </Button>
             ))}
-          {status !== "approved" && !rejecting && (
+          {(status !== "approved" || approveLabel) && !rejecting && (
             <Button
               className="h-11 cursor-pointer bg-[#003B3B] text-white hover:bg-[#00504D]"
               disabled={pending !== null}
               onClick={() => run("approve")}
             >
-              {pending === "approve" ? "Approving…" : "Approve"}
+              {pending === "approve" ? "Saving…" : (approveLabel ?? "Approve")}
             </Button>
           )}
         </div>

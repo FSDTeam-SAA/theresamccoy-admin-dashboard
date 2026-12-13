@@ -39,14 +39,28 @@ type BusinessOwner = {
   businessCoaching?: string;
   monthlyBudgetRange?: string;
   anythingElse?: string;
+  /** Approved, but the owner changed answers the matcher uses since. */
+  needsReview?: boolean;
+  changedFields?: string[];
   createdAt?: string;
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  industry: "Industry",
+  supportType: "Support type",
+  engagementTypes: "Engagement types",
+  onsiteOrVirtual: "Onsite or virtual",
+  currentSystem: "Current system",
+  servicesYouAreLookingFor: "Services",
 };
 
 export default function BusinessOwnerReview() {
   const queryClient = useQueryClient();
+  const [changedOnly, setChangedOnly] = useState(false);
   const list = useReviewList<BusinessOwner>(
     "/businesswoner",
     "business-owners",
+    changedOnly ? { needsReview: "true" } : {},
   );
   const [selected, setSelected] = useState<BusinessOwner | null>(null);
 
@@ -59,13 +73,26 @@ export default function BusinessOwnerReview() {
       throw new Error(errorMessage(error));
     }
     toast.success(
-      `${owner.businessName} has been ${action === "approve" ? "approved" : "rejected"}.`,
+      action === "approve" && owner.status === "approved"
+        ? `${owner.businessName}'s changes are confirmed.`
+        : `${owner.businessName} has been ${action === "approve" ? "approved" : "rejected"}.`,
     );
     await queryClient.invalidateQueries({ queryKey: ["business-owners"] });
   }
 
   return (
     <>
+      <label className="mb-3 flex items-center gap-2 text-sm text-[#153237]">
+        <input
+          type="checkbox"
+          checked={changedOnly}
+          onChange={(e) => {
+            setChangedOnly(e.target.checked);
+            list.setStatus(e.target.checked ? undefined : "pending");
+          }}
+        />
+        Only approved businesses that changed their requirements
+      </label>
       <ReviewTable
         label="Business owners"
         rows={list.rows}
@@ -87,7 +114,16 @@ export default function BusinessOwnerReview() {
           {
             heading: "Status",
             center: true,
-            cell: (row) => <ReviewStatusBadge status={row.status} />,
+            cell: (row) => (
+              <span className="inline-flex flex-wrap items-center justify-center gap-1">
+                <ReviewStatusBadge status={row.status} />
+                {row.needsReview && (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
+                    Changed
+                  </span>
+                )}
+              </span>
+            ),
           },
         ]}
         status={list.status}
@@ -116,6 +152,22 @@ export default function BusinessOwnerReview() {
           title={selected.businessName}
           subtitle={`${selected.fullName} · applied ${formatDate(selected.createdAt)}`}
           status={selected.status}
+          approveLabel={
+            selected.status === "approved" && selected.needsReview
+              ? "Confirm changes"
+              : undefined
+          }
+          note={
+            selected.needsReview && selected.changedFields?.length ? (
+              <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+                Changed since approval:{" "}
+                {selected.changedFields
+                  .map((f) => FIELD_LABELS[f] ?? f)
+                  .join(", ")}
+                . The owner still sees matches; confirm or reject the changes.
+              </p>
+            ) : undefined
+          }
           sections={[
             {
               title: "Contact",

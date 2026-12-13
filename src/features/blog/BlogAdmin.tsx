@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Pill } from "@/features/marketplace/ui";
 import { apiRequest, errorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
+import { MarkdownPreview } from "@/components/markdown-preview";
 
 type Post = {
   _id: string;
@@ -258,6 +259,7 @@ function Editor({ initial, id }: { initial: Partial<Post>; id?: string }) {
             className="mt-1 w-full rounded-md border border-[#CDDCDA] p-2 font-mono text-sm"
           />
         </label>
+        <MarkdownPreview source={f.body} />
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-xs">
             Cover image link (https)

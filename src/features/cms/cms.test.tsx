@@ -81,3 +81,56 @@ test("rejects non-https links before calling the API", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(/https/);
   expect(apiRequest).toHaveBeenCalledTimes(1);
 });
+
+test("adds the contact details section the website reads, pre-filled with its items", async () => {
+  apiRequest.mockImplementation((async (
+    _p: string,
+    o?: { method?: string },
+  ) => {
+    if (o?.method === "PUT") return { data: {} };
+    throw new api.ApiError("Page content not found", 404);
+  }) as never);
+  wrap();
+  fireEvent.click(await screen.findByRole("tab", { name: "contact" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Add Contact details" }),
+  );
+  fireEvent.change(screen.getByLabelText("Item 1 description"), {
+    target: { value: "hello@marketplace.example" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save page" }));
+  await waitFor(() =>
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/content/admin/contact",
+      expect.objectContaining({
+        method: "PUT",
+        body: expect.objectContaining({
+          sections: [
+            expect.objectContaining({
+              key: "details",
+              items: [
+                expect.objectContaining({
+                  title: "Email",
+                  description: "hello@marketplace.example",
+                }),
+                expect.objectContaining({ title: "Phone" }),
+                expect.objectContaining({ title: "Address" }),
+              ],
+            }),
+          ],
+        }),
+      }),
+    ),
+  );
+  // Once added, the guide marks it instead of offering it again.
+  expect(
+    screen.queryByRole("button", { name: "Add Contact details" }),
+  ).not.toBeInTheDocument();
+});
+
+test("lists the FAQ and legal pages", async () => {
+  apiRequest.mockRejectedValue(new api.ApiError("Page content not found", 404));
+  wrap();
+  for (const slug of ["faq", "privacy", "terms"])
+    expect(await screen.findByRole("tab", { name: slug })).toBeInTheDocument();
+});

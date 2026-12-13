@@ -7,9 +7,21 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, apiRequest, errorMessage } from "@/lib/api";
+import { MarkdownPreview } from "@/components/markdown-preview";
 import { cn } from "@/lib/utils";
+import { PAGE_GUIDE, type SectionGuide } from "./page-guide";
 
-export const SLUGS = ["home", "about", "training", "apply", "contact", "services"] as const;
+export const SLUGS = [
+  "home",
+  "about",
+  "training",
+  "apply",
+  "contact",
+  "services",
+  "faq",
+  "privacy",
+  "terms",
+] as const;
 type Slug = (typeof SLUGS)[number];
 
 type Item = {
@@ -95,8 +107,63 @@ function PageForm({ slug, initial }: { slug: Slug; initial: Page }) {
     }
   };
 
+  const guide = PAGE_GUIDE[slug] ?? [];
+  const addKnown = (g: SectionGuide) =>
+    setPage({
+      ...page,
+      sections: [
+        ...page.sections,
+        {
+          key: g.key,
+          title: g.label,
+          items: (g.items ?? []).map((i) => ({ ...i })),
+        },
+      ],
+    });
+
   return (
     <div className="space-y-4">
+      {guide.length > 0 && (
+        <aside
+          aria-label="Sections the website reads"
+          className="rounded-lg border border-[#CDDCDA] bg-[#F4F8F7] p-4 text-sm"
+        >
+          <p className="font-medium text-[#003B3B]">
+            Sections the website reads on this page
+          </p>
+          <ul className="mt-2 space-y-2">
+            {guide.map((g) => {
+              const present = page.sections.some((s) => s.key === g.key);
+              return (
+                <li key={g.key} className="flex flex-wrap items-start gap-2">
+                  <code className="rounded bg-white px-1.5 py-0.5 text-xs">
+                    {g.key}
+                  </code>
+                  <span className="flex-1 text-[#4d5a6d]">
+                    <strong className="text-[#003B3B]">{g.label}.</strong>{" "}
+                    {g.help}
+                  </span>
+                  {present ? (
+                    <span className="text-xs text-[#245858]">Added</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cursor-pointer text-xs text-[#245858] underline"
+                      onClick={() => addKnown(g)}
+                    >
+                      Add {g.label}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-xs text-[#718589]">
+            Descriptions support Markdown: **bold**, *italic*, lists, headings
+            and [links](https://example.com).
+          </p>
+        </aside>
+      )}
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -130,14 +197,15 @@ function PageForm({ slug, initial }: { slug: Slug; initial: Page }) {
             </label>
           </div>
           <label className="block text-xs">
-            Description
+            Description (Markdown)
             <textarea
               value={s.description ?? ""}
               onChange={(e) => setSection(si, { description: e.target.value })}
-              rows={2}
+              rows={s.key === "body" ? 14 : 3}
               className="mt-1 w-full rounded-md border border-[#CDDCDA] p-2 text-sm"
             />
           </label>
+          <MarkdownPreview source={s.description ?? ""} />
           <label className="block text-xs">
             Image link (https)
             <Input

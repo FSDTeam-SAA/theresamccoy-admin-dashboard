@@ -18,6 +18,7 @@ import { errorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PAGE_SIZE, useSubmissions } from "./api";
+import { Badge } from "./AssessmentInsights";
 
 const STATUS_STYLE: Record<string, string> = {
   submitted: "border-amber-300 bg-amber-50 text-amber-700",
@@ -173,7 +174,16 @@ export default function SubmissionList() {
                         : "—"}
                     </td>
                     <td className="px-4 py-3.5">
-                      <SubmissionBadge status={r.status} />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <SubmissionBadge status={r.status} />
+                        {r.integrityFlagged && (
+                          <Badge tone="bad">Flagged</Badge>
+                        )}
+                        {r.scoringStatus === "pending" &&
+                          r.status !== "draft" && (
+                            <Badge tone="warn">Pending score</Badge>
+                          )}
+                      </div>
                     </td>
                     <td className="px-4 py-3.5">
                       <Link

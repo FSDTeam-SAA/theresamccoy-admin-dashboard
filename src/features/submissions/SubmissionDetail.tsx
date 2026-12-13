@@ -9,11 +9,21 @@ import { errorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { SubmissionBadge } from "./SubmissionList";
 import {
+  AttemptPanel,
+  Badge,
+  BenchmarkPanel,
+  ChoiceResults,
+  IntegrityPanel,
+  RubricResultView,
+} from "./AssessmentInsights";
+import {
   useEvaluateWithAi,
   useReviewSubmission,
   useSubmission,
   type Answer,
+  type CalculationResult,
   type FormQuestion,
+  type QuestionOption,
   type SubmissionDetail as Detail,
 } from "./api";
 
@@ -23,6 +33,50 @@ const show = (v: unknown) =>
     : Array.isArray(v)
       ? v.join(", ")
       : String(v);
+
+/** An option's label for a stored value (or label); null when it matches none. */
+const optionLabel = (options: QuestionOption[] = [], v: unknown) => {
+  if (v === null || v === undefined || v === "") return null;
+  const text = String(v);
+  return (
+    options.find((o) => o.value === text || o.label === text)?.label ?? null
+  );
+};
+const showChoice = (options: QuestionOption[] | undefined, v: unknown) =>
+  Array.isArray(v)
+    ? show(v.map((x) => optionLabel(options, x) ?? x))
+    : (optionLabel(options, v) ?? show(v));
+
+const RUBRIC_TYPES = ["case_study", "practical"];
+const AI_STEPS: Record<string, string> = {
+  choice: "choice questions without an answer key",
+  rubric: "case-study and practical answers",
+};
+
+function AnswerKey({
+  question,
+  answer,
+}: {
+  question: FormQuestion;
+  answer?: Answer;
+}) {
+  const key = optionLabel(question.options, question.correctOption);
+  if (!key) return null;
+  const given = optionLabel(question.options, answer?.value);
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-xs text-[#718589]">
+      Answer key: {key} · {question.points ?? 1}{" "}
+      {question.points === 1 || question.points === undefined
+        ? "point"
+        : "points"}
+      {given && (
+        <Badge tone={given === key ? "good" : "bad"}>
+          {given === key ? "Correct" : "Incorrect"}
+        </Badge>
+      )}
+    </p>
+  );
+}
 
 function AnswerView({
   question,
@@ -35,18 +89,27 @@ function AnswerView({
   if (question.type === "sub_question")
     return (
       <ul className="space-y-1">
-        {(question.subQuestions ?? []).map((s) => (
-          <li key={s._id}>
-            <span className="text-[#718589]">
-              {s.label}. {s.question}
-            </span>
-            <br />
-            {show(
-              answer.subAnswers?.find((a) => String(a.subQuestionId) === s._id)
-                ?.value,
-            )}
-          </li>
-        ))}
+        {(question.subQuestions ?? []).map((s) => {
+          const value = answer.subAnswers?.find(
+            (a) => String(a.subQuestionId) === s._id,
+          )?.value;
+          const key = optionLabel(s.options, s.correctOption);
+          return (
+            <li key={s._id}>
+              <span className="text-[#718589]">
+                {s.label}. {s.question}
+              </span>
+              <br />
+              {showChoice(s.options, value)}
+              {key && (
+                <span className="text-xs text-[#718589]">
+                  {" "}
+                  (key: {key})
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     );
   if (question.type === "table")
@@ -90,15 +153,25 @@ function AnswerView({
         </table>
       </div>
     );
-  return <p className="whitespace-pre-wrap">{show(answer.value)}</p>;
+  return (
+    <p className="whitespace-pre-wrap">
+      {showChoice(question.options, answer.value)}
+    </p>
+  );
 }
 
-function AiResult({ result }: { result?: Record<string, unknown> | null }) {
+function AiResult({ result }: { result?: CalculationResult | null }) {
   if (!result) return null;
-  const scores = result.scores as Record<string, unknown> | undefined;
-  const highlights = result.skills_assessment_highlights as
-    unknown[] | undefined;
-  if (!scores && !highlights) return null;
+  const scores = result.scores;
+  const highlights = result.skills_assessment_highlights;
+  const choices = Array.isArray(result.question_results)
+    ? result.question_results
+    : [];
+  const summary =
+    result.summary && typeof result.summary === "object"
+      ? result.summary
+      : undefined;
+  if (!scores && !highlights && !choices.length) return null;
   return (
     <section
       aria-labelledby="ai-result"
@@ -109,7 +182,9 @@ function AiResult({ result }: { result?: Record<string, unknown> | null }) {
       </h2>
       {scores && (
         <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-          {Object.entries(scores).map(([k, v]) => (
+          {Object.entries(scores)
+            .filter(([, v]) => v === null || typeof v !== "object")
+            .map(([k, v]) => (
             <div key={k}>
               <dt className="text-[#718589]">{k.replace(/_/g, " ")}</dt>
               <dd className="text-sm text-[#153237]">
@@ -126,6 +201,13 @@ function AiResult({ result }: { result?: Record<string, unknown> | null }) {
           ))}
         </ul>
       ) : null}
+      {typeof summary?.earnedPoints === "number" &&
+        typeof summary.possiblePoints === "number" && (
+          <p className="text-xs text-[#354440]">
+            Earned {summary.earnedPoints} of {summary.possiblePoints} points
+          </p>
+        )}
+      <ChoiceResults results={choices} />
     </section>
   );
 }
@@ -138,6 +220,10 @@ function ReviewPanel({ id, submission }: { id: string; submission: Detail }) {
   );
   const [note, setNote] = useState(submission.adminNote ?? "");
   const draft = submission.status === "draft";
+  const pending = !draft && submission.scoringStatus === "pending";
+  const failedSteps = (submission.calculationResult?.ai_errors ?? [])
+    .map((s) => AI_STEPS[s])
+    .filter(Boolean);
 
   const submit = async (status: "reviewed" | "approved" | "rejected") => {
     const n = score.trim() === "" ? undefined : Number(score);
@@ -182,6 +268,19 @@ function ReviewPanel({ id, submission }: { id: string; submission: Detail }) {
         </p>
       ) : (
         <>
+          {pending && (
+            <p
+              role="status"
+              className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800"
+            >
+              Scoring is pending — the AI service couldn’t mark{" "}
+              {failedSteps.length
+                ? failedSteps.join(" and ")
+                : "some answers"}
+              , so the score covers only what was marked. Re-run the AI
+              evaluation, or enter a score below to settle it.
+            </p>
+          )}
           <label className="block text-xs">
             Score (0–100)
             <Input
@@ -229,9 +328,13 @@ function ReviewPanel({ id, submission }: { id: string; submission: Detail }) {
             </Button>
             <Button
               disabled={evaluate.isPending}
-              variant="ghost"
+              variant={pending ? "default" : "ghost"}
               onClick={() => void rerun()}
-              className="cursor-pointer underline"
+              className={
+                pending
+                  ? "cursor-pointer bg-amber-600 text-white hover:bg-amber-700"
+                  : "cursor-pointer underline"
+              }
             >
               {evaluate.isPending ? "Evaluating…" : "Re-run AI evaluation"}
             </Button>
@@ -258,6 +361,13 @@ export default function SubmissionDetail({ id }: { id: string }) {
     );
 
   const answers = new Map(data.answers.map((a) => [String(a.questionId), a]));
+  const rubricResults = new Map(
+    (Array.isArray(data.calculationResult?.rubric_results)
+      ? data.calculationResult.rubric_results
+      : []
+    ).map((r) => [String(r.question_id), r]),
+  );
+  const isDraft = data.status === "draft";
   const name =
     data.candidateName ||
     [data.userId?.firstName, data.userId?.lastName].filter(Boolean).join(" ") ||
@@ -276,15 +386,19 @@ export default function SubmissionDetail({ id }: { id: string }) {
             submitted {formatDate(data.submittedAt ?? undefined)}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-[#718589]">
+            Attempt {data.attempt ?? 1}
+          </span>
           <span className="text-sm">
             AI score:{" "}
             <strong>
-              {typeof data.score === "number" && data.status !== "draft"
+              {typeof data.score === "number" && !isDraft
                 ? Math.round(data.score)
                 : "—"}
             </strong>
           </span>
+          {data.integrityFlagged && <Badge tone="bad">Flagged</Badge>}
           <SubmissionBadge status={data.status} />
         </div>
       </header>
@@ -294,6 +408,15 @@ export default function SubmissionDetail({ id }: { id: string }) {
         id={id}
         submission={data}
       />
+      <AttemptPanel submission={data} />
+      <IntegrityPanel
+        events={data.integrityEvents}
+        flagged={data.integrityFlagged}
+        startedAt={data.startedAt}
+      />
+      {data.benchmark && !isDraft && (
+        <BenchmarkPanel benchmark={data.benchmark} score={data.score} />
+      )}
       <AiResult result={data.calculationResult} />
 
       {data.formId?.sections.map((section) => (
@@ -309,7 +432,19 @@ export default function SubmissionDetail({ id }: { id: string }) {
               <p className="font-medium text-[#153237]">
                 <span className="text-[#245858]">{q.number}</span> {q.title}
               </p>
+              {RUBRIC_TYPES.includes(q.type) && q.description && (
+                <p className="text-xs whitespace-pre-wrap text-[#718589]">
+                  {q.description}
+                </p>
+              )}
               <AnswerView question={q} answer={answers.get(q._id)} />
+              <AnswerKey question={q} answer={answers.get(q._id)} />
+              {RUBRIC_TYPES.includes(q.type) && (
+                <RubricResultView
+                  question={q}
+                  result={rubricResults.get(q._id)}
+                />
+              )}
             </article>
           ))}
         </section>

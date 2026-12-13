@@ -18,6 +18,9 @@ import {
   CalendarClock,
   ClipboardList,
   CreditCard,
+  GraduationCap,
+  Receipt,
+  Users,
   FileSignature,
   Globe,
   LifeBuoy,
@@ -91,6 +94,12 @@ const navigation = [
   },
   { name: "Courses", href: "/courses", group: "Training", icon: BookOpen },
   {
+    name: "Tracks",
+    href: "/tracks",
+    group: "Training",
+    icon: GraduationCap,
+  },
+  {
     name: "Enrollments",
     href: "/enrollments",
     group: "Training",
@@ -109,6 +118,12 @@ const navigation = [
     icon: Award,
   },
   {
+    name: "Mentoring",
+    href: "/mentoring",
+    group: "Training",
+    icon: Users,
+  },
+  {
     name: "Support Inbox",
     href: "/support",
     group: "Support & Finance",
@@ -125,6 +140,12 @@ const navigation = [
     href: "/payments",
     group: "Support & Finance",
     icon: CreditCard,
+  },
+  {
+    name: "Fee ledger",
+    href: "/payments/fees",
+    group: "Support & Finance",
+    icon: Receipt,
   },
   { name: "Plans", href: "/plans", group: "Support & Finance", icon: Tags },
   {
@@ -150,8 +171,15 @@ interface SidebarProps {
   setOpen: (open: boolean) => void;
 }
 
+const matches = (pathname: string, href: string) =>
+  pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+
 export function Sidebar({ open, setOpen }: SidebarProps) {
   const pathname = usePathname();
+  // The most specific entry wins, so /payments/fees does not also light up Payments.
+  const activeHref = navigation
+    .filter((item) => matches(pathname, item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
     <>
@@ -195,9 +223,7 @@ export function Sidebar({ open, setOpen }: SidebarProps) {
         {/* Navigation */}
         <nav className="min-h-0 flex-1 space-y-2 flex flex-col items-center px-3 pb-2 overflow-x-hidden overflow-y-auto overscroll-contain mt-3 [scrollbar-width:thin] [scrollbar-color:#9BB7B2_transparent]">
           {navigation.map((item, index) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/" && pathname.startsWith(item.href));
+            const isActive = item.href === activeHref;
 
             const heading =
               item.group && item.group !== navigation[index - 1]?.group ? (
